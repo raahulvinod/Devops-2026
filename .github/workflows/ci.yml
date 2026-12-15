@@ -1,0 +1,61 @@
+# Workflow name: shown in the GitHub "Actions" tab and on PR checks
+name: build-and-lint
+
+# Triggers: define when this workflow should run
+on:
+  # Run on every push (direct commit or merge) to these branches
+  push:
+    branches: [main, dev]
+  # Run when a pull request is opened or updated that targets these branches
+  pull_request:
+    branches: [main, dev]
+
+# Jobs: groups of steps. Jobs run in parallel unless one depends on another
+jobs:
+  # Job ID (any name you like)
+  build-and-lint:
+    # The virtual machine GitHub provides to run this job (fresh for each run)
+    runs-on: ubuntu-latest
+
+    # Steps run one after another; if any step fails, the job stops and CI is marked failed
+    steps:
+      # Download the repository's code onto the runner (it starts empty)
+      - name: Checkout repo
+        uses: actions/checkout@v3
+
+      # Install Node.js so npm commands are available
+      - name: Setup Node
+        uses: actions/setup-node@v3
+        with:
+          node-version: 20
+
+      # Install backend packages exactly as listed in server/package-lock.json
+      # (npm ci is faster and stricter than npm install; made for CI)
+      - name: Install backend deps
+        working-directory: server # run this command inside the server/ folder
+        run: npm ci
+
+      # Check backend code style/errors with ESLint
+      # "--max-warnings=0" makes even a single warning fail the build
+      - name: Lint backend
+        working-directory: server
+        run: npm run lint -- --max-warnings=0
+
+      # Install frontend packages from client/package-lock.json
+      - name: Install frontend deps
+        working-directory: client
+        run: npm ci
+
+      # Check frontend code with ESLint, failing on any warning
+      - name: Lint frontend
+        working-directory: client
+        run: npm run lint -- --max-warnings=0
+
+      # Build the backend image from server/Dockerfile to prove it still builds
+      # (-t backend = tag/name the image "backend"; it is not pushed anywhere)
+      - name: Build backend Docker image
+        run: docker build -t backend ./server
+
+      # Build the frontend image from client/Dockerfile (also not pushed)
+      - name: Build frontend Docker image
+        run: docker build -t frontend ./client
