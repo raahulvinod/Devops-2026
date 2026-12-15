@@ -35,6 +35,13 @@ app.use('*', (req, res) => {
 });
 
 // Database connection
+if (!process.env.MONGO_URI) {
+  console.error(
+    'MONGO_URI is not set. Provide it via server/.env locally or `docker run --env-file server/.env` in a container.'
+  );
+  process.exit(1);
+}
+
 mongoose
   .connect(process.env.MONGO_URI, {
     useNewUrlParser: true,
