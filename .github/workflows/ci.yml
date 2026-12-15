@@ -5,10 +5,10 @@ name: build-and-lint
 on:
   # Run on every push (direct commit or merge) to these branches
   push:
-    branches: [main, dev]
+    branches: [main, development]
   # Run when a pull request is opened or updated that targets these branches
   pull_request:
-    branches: [main, dev]
+    branches: [main, development]
 
 # Jobs: groups of steps. Jobs run in parallel unless one depends on another
 jobs:
